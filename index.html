@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0f11">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Flux">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>Flux — Control de Gastos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR (desktop) -->
+  <aside class="sidebar">
+    <div class="logo">flux<span>.</span></div>
+    <div class="sidebar-section">Vistas</div>
+    <button class="nav-btn active" data-view="dashboard" onclick="App.navigate('dashboard', this)">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Resumen
+    </button>
+    <button class="nav-btn" data-view="transactions" onclick="App.navigate('transactions', this)">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+      Movimientos
+    </button>
+    <button class="nav-btn" data-view="charts" onclick="App.navigate('charts', this)">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+      Gráficas
+    </button>
+    <button class="nav-btn" data-view="budget" onclick="App.navigate('budget', this)">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+      Ingresos
+    </button>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">Acciones</div>
+    <button class="nav-btn" onclick="Modal.open('expense')">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Agregar gasto
+    </button>
+    <button class="nav-btn" onclick="Modal.open('income')">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Agregar ingreso
+    </button>
+    <button class="nav-btn" onclick="Storage.exportCSV()">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Exportar CSV
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Resumen</div>
+          <div class="page-sub" id="dash-period-label">Este mes</div>
+        </div>
+        <div class="header-actions">
+          <div class="period-filter">
+            <button class="period-btn active" data-p="week"  onclick="Dashboard.setPeriod('week',this)">Semana</button>
+            <button class="period-btn"        data-p="month" onclick="Dashboard.setPeriod('month',this)">Mes</button>
+            <button class="period-btn"        data-p="year"  onclick="Dashboard.setPeriod('year',this)">Año</button>
+          </div>
+          <button class="btn btn-primary btn-sm desktop-only" onclick="Modal.open('expense')">+ Gasto</button>
+        </div>
+      </div>
+      <div class="stats-grid" id="dash-stats"></div>
+      <div class="two-col">
+        <div class="card">
+          <div class="section-header">
+            <span class="section-title">Últimos movimientos</span>
+            <button class="btn btn-ghost btn-sm" onclick="App.navigate('transactions', document.querySelector('[data-view=transactions]'))">Ver todos</button>
+          </div>
+          <div class="tx-list" id="dash-tx-list"></div>
+        </div>
+        <div class="card">
+          <div class="section-header"><span class="section-title">Por categoría</span></div>
+          <div class="progress-wrap" id="dash-categories"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-header"><span class="section-title">Gastos del período</span></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="dashChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="view" id="view-transactions">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Movimientos</div>
+          <div class="page-sub">Historial completo</div>
+        </div>
+        <button class="btn btn-primary desktop-only" onclick="Modal.open('expense')">+ Agregar</button>
+      </div>
+      <div class="card">
+        <div class="filters-row">
+          <input type="text" placeholder="Buscar..." id="tx-search" oninput="Transactions.render()">
+          <select id="tx-filter-cat" onchange="Transactions.render()">
+            <option value="">Todas las categorías</option>
+            <option value="arriendo">Arriendo</option>
+            <option value="servicios">Servicios</option>
+            <option value="compras">Compras</option>
+            <option value="supermercado">Supermercado</option>
+            <option value="cajero">Cajero</option>
+            <option value="restaurante">Restaurante</option>
+            <option value="transporte">Transporte</option>
+            <option value="salud">Salud</option>
+            <option value="entretenimiento">Entretenimiento</option>
+            <option value="otro">Otro</option>
+          </select>
+          <select id="tx-filter-type" onchange="Transactions.render()">
+            <option value="">Todo</option>
+            <option value="expense">Gastos</option>
+            <option value="income">Ingresos</option>
+          </select>
+        </div>
+        <div class="tx-list" id="tx-list-full"></div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="view" id="view-charts">
+      <div class="page-header">
+        <div class="page-title">Gráficas</div>
+        <div class="period-filter">
+          <button class="period-btn active" data-p="week"  onclick="Charts.setPeriod('week',this)">Semana</button>
+          <button class="period-btn"        data-p="month" onclick="Charts.setPeriod('month',this)">Mes</button>
+          <button class="period-btn"        data-p="year"  onclick="Charts.setPeriod('year',this)">Año</button>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="section-header"><span class="section-title">Distribución por categoría</span></div>
+          <div class="chart-wrap" style="height:240px"><canvas id="pieChart"></canvas></div>
+          <div id="pie-legend" class="chart-legend"></div>
+        </div>
+        <div class="card">
+          <div class="section-header"><span class="section-title">Ingresos vs Gastos</span></div>
+          <div class="chart-wrap" style="height:240px"><canvas id="incomeExpenseChart"></canvas></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#4ade80"></span>Ingresos</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Gastos</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-header"><span class="section-title">Evolución 6 meses</span></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="timelineChart"></canvas></div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#4ade80"></span>Ingresos</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Gastos</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-header"><span class="section-title">Gastos por categoría</span></div>
+        <div id="cat-bar-wrap"><canvas id="catBarChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- BUDGET / INGRESOS -->
+    <div class="view" id="view-budget">
+      <div class="page-header">
+        <div class="page-title">Ingresos</div>
+        <button class="btn btn-primary desktop-only" onclick="Modal.open('income')">+ Ingreso</button>
+      </div>
+      <div class="stats-grid" id="budget-stats"></div>
+      <div class="two-col">
+        <div class="card">
+          <div class="section-header"><span class="section-title">Historial de ingresos</span></div>
+          <div class="tx-list" id="income-list"></div>
+        </div>
+        <div class="card">
+          <div class="section-header"><span class="section-title">Balance mensual (6 meses)</span></div>
+          <div class="chart-wrap" style="height:240px"><canvas id="balanceChart"></canvas></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#4ade80"></span>Ingresos</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Gastos</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS (mobile only) -->
+    <div class="view" id="view-settings">
+      <div class="page-header">
+        <div class="page-title">Opciones</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:2px">
+        <button class="settings-row" onclick="Modal.open('expense')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Agregar gasto
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14" style="margin-left:auto;opacity:0.3"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="settings-row" onclick="Modal.open('income')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Agregar ingreso
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14" style="margin-left:auto;opacity:0.3"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="settings-row" onclick="Storage.exportCSV()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar CSV
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14" style="margin-left:auto;opacity:0.3"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-nav">
+  <button class="mobile-nav-btn active" data-view="dashboard" onclick="App.navigate('dashboard', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Resumen</span>
+  </button>
+  <button class="mobile-nav-btn" data-view="transactions" onclick="App.navigate('transactions', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+    <span>Movimientos</span>
+  </button>
+  <!-- FAB center button -->
+  <button class="mobile-nav-fab" onclick="Modal.open('expense')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+  <button class="mobile-nav-btn" data-view="charts" onclick="App.navigate('charts', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+    <span>Gráficas</span>
+  </button>
+  <button class="mobile-nav-btn" data-view="settings" onclick="App.navigate('settings', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    <span>Más</span>
+  </button>
+</nav>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-bg" id="modal-add">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Agregar movimiento</span>
+      <button class="btn-icon" onclick="Modal.close()">✕</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-expense" onclick="Modal.switchTab('expense', this)">Gasto</button>
+      <button class="tab"        id="tab-income"  onclick="Modal.switchTab('income', this)">Ingreso</button>
+    </div>
+    <!-- Expense -->
+    <div class="tab-panel active" id="panel-expense">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="exp-name">Nombre *</label>
+          <input type="text" id="exp-name" placeholder="Ej: Netflix" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="exp-amount">Monto *</label>
+          <input type="number" id="exp-amount" placeholder="0" min="0" step="any" inputmode="decimal">
+        </div>
+        <div class="form-group">
+          <label for="exp-cat">Categoría</label>
+          <select id="exp-cat">
+            <option value="otro">Otro</option>
+            <option value="arriendo">Arriendo</option>
+            <option value="servicios">Servicios</option>
+            <option value="compras">Compras</option>
+            <option value="supermercado">Supermercado</option>
+            <option value="cajero">Cajero</option>
+            <option value="restaurante">Restaurante</option>
+            <option value="transporte">Transporte</option>
+            <option value="salud">Salud</option>
+            <option value="entretenimiento">Entretenimiento</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-date">Fecha</label>
+          <input type="date" id="exp-date">
+        </div>
+        <div class="form-group full">
+          <label for="exp-desc">Descripción (opcional)</label>
+          <textarea id="exp-desc" placeholder="Notas adicionales..."></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="Modal.close()">Cancelar</button>
+        <button class="btn btn-primary" id="modal-save-btn" onclick="Entries.save(document.querySelector('.tab.active').id.replace('tab-',''))">Guardar gasto</button>
+      </div>
+    </div>
+    <!-- Income -->
+    <div class="tab-panel" id="panel-income">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="inc-name">Fuente *</label>
+          <input type="text" id="inc-name" placeholder="Ej: Sueldo" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="inc-amount">Monto *</label>
+          <input type="number" id="inc-amount" placeholder="0" min="0" step="any" inputmode="decimal">
+        </div>
+        <div class="form-group">
+          <label for="inc-date">Fecha</label>
+          <input type="date" id="inc-date">
+        </div>
+        <div class="form-group full">
+          <label for="inc-desc">Descripción (opcional)</label>
+          <textarea id="inc-desc" placeholder="Notas adicionales..."></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="Modal.close()">Cancelar</button>
+        <button class="btn btn-primary" onclick="Entries.save('income')">Guardar ingreso</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE MODAL -->
+<div class="modal-bg" id="modal-confirm">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title">Eliminar movimiento</span>
+      <button class="btn-icon" onclick="ConfirmModal.close()">✕</button>
+    </div>
+    <p style="color:var(--text2);font-size:14px;margin-bottom:8px;">¿Estás seguro que quieres eliminar:</p>
+    <p style="font-weight:600;margin-bottom:24px;" id="confirm-name"></p>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="ConfirmModal.close()">Cancelar</button>
+      <button class="btn btn-danger-solid" onclick="ConfirmModal.confirm()">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
